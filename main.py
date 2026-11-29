@@ -1,61 +1,47 @@
-#!/usr/bin/env python3
-"""Deliver the 28 November 2026 front page to the grader's output folder.
+"""Copy the front-page image to the output directory.
 
-The picture itself is baked into this repository as entry.png (a
-1024x1024 newspaper front page drawn at build time). This little
-program does the one job the competition rules bless for such an
-entry: it finds that image next to itself and copies its bytes to
-the output directory. Nothing is downloaded, nothing is random,
-nothing depends on the clock, so two runs always write the same
-bytes. Only the standard library is used.
+This entry is deliberately minimal: the artwork lives in the
+repository as ``entry.png`` and this program only places a copy of it
+where the grader expects it.  It uses the standard library alone,
+touches no network, and produces the same bytes on every run.
 """
 
 import os
 import shutil
 
-
-def image_next_to_this_file():
-    """Return the absolute path of entry.png sitting beside main.py."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(here, "entry.png")
+IMAGE_NAME = "entry.png"
 
 
-def pick_output_folder():
-    """Work out where the image should land.
+def source_image_path():
+    """Return the path of the image shipped next to this script."""
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(script_dir, IMAGE_NAME)
 
-    The grader sets MAKEFUN_OUTPUT_DIR. When it is set, honour it.
-    Otherwise use /output if that folder already exists, and fall
-    back to ./out for a plain local run.
-    """
-    wanted = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if wanted:
-        return wanted
+
+def output_dir():
+    """Pick the destination folder for the copied image."""
+    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if chosen:
+        return chosen
     if os.path.isdir("/output"):
         return "/output"
     return os.path.join(os.getcwd(), "out")
 
 
-def deliver(source, folder):
-    """Copy the image bytes into `folder` and leave them world-readable.
-
-    The grader collects the output as a different user, so the copy
-    is chmodded 0644 and the folder 0755 after it is created.
-    """
-    os.makedirs(folder, exist_ok=True)
-    target = os.path.join(folder, "entry.png")
-    shutil.copyfile(source, target)
-    os.chmod(folder, 0o755)
-    os.chmod(target, 0o644)
-    return target
-
-
-def main():
-    source = image_next_to_this_file()
-    folder = pick_output_folder()
-    target = deliver(source, folder)
-    size = os.path.getsize(target)
-    print(f"Wrote {target} ({size} bytes)")
+def run():
+    """Copy the image and report where it landed."""
+    source = source_image_path()
+    dest_dir = output_dir()
+    os.makedirs(dest_dir, exist_ok=True)
+    destination = os.path.join(dest_dir, IMAGE_NAME)
+    shutil.copyfile(source, destination)
+    # Only the copied file is made world-readable.  The destination
+    # folder itself is never touched: it may belong to someone else,
+    # and changing its permissions is not ours to do.
+    os.chmod(destination, 0o644)
+    size = os.path.getsize(destination)
+    print(f"Wrote {destination} ({size} bytes)")
 
 
 if __name__ == "__main__":
-    main()
+    run()
